@@ -73,5 +73,10 @@ public class Deck
         cards.AddRange(bottom);
         cards.AddRange(top);
     }
+
+    public bool Empty
+    {
+        get { return cards.Count == 0; }
+    }
 }
 

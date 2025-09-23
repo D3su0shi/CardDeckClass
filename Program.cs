@@ -1,67 +1,103 @@
 ﻿using System;
+using System.Collections.Generic;
 
-// loop while there's more input
-string? input = Console.ReadLine();
-while (input != null)
+public class Dice
 {
+    private int sides;
+    private int topSide;
+    private static Random rand = new Random();
 
-    // Add your code between this comment
-    // and the comment below. You can of
-    // course add more space between the
-    // comments as needed
+    public int TopSide { get { return topSide; } }
+    public int Sides { get { return sides; } }
 
-    // declare a deck variables and create a deck object
-    // DON'T SHUFFLE THE DECK
-
-    Deck deck = new Deck();
-
-    // deal 2 cards each to 4 players (deal properly, dealing
-    // the first card to each player before dealing the
-    // second card to each player)
-
-    List<Card> player1Cards = new List<Card>();
-    List<Card> player2Cards = new List<Card>();
-    List<Card> player3Cards = new List<Card>();
-    List<Card> player4Cards = new List<Card>();
-
-    for (int i = 0; i < 2; i++)
+    public Dice() { sides = 6; }
+    public Dice(int sides)
     {
-        player1Cards.Add(deck.TakeTopCard());
-        player2Cards.Add(deck.TakeTopCard());
-        player3Cards.Add(deck.TakeTopCard());
-        player4Cards.Add(deck.TakeTopCard());
+        if (sides < 4) throw new ArgumentOutOfRangeException("sides", "Dice must have at least 4 sides.");
+        this.sides = sides;
     }
 
-    // deal 1 more card to players 2 and 3
+    public void Roll() { topSide = rand.Next(1, sides + 1); }
+}
 
-    player2Cards.Add(deck.TakeTopCard());
-    player3Cards.Add(deck.TakeTopCard());
+public class Game
+{
+    public static void Main(string[] args)
+    {
+        // Use List<Card> for each player
+        List<Card>[] players = new List<Card>[4];
+        for (int i = 0; i < 4; i++)
+        {
+            players[i] = new List<Card>();
+        }
 
+        Dice dice = new Dice();
+        int[] rolls = new int[4];
+        int dealer = 0;
+        bool dealerFound = false;
 
-    // flip all the cards over
-    foreach (Card c in player1Cards) { c.FlipOver(); }
-    foreach (Card c in player2Cards) { c.FlipOver(); }
-    foreach (Card c in player3Cards) { c.FlipOver(); }
-    foreach (Card c in player4Cards) { c.FlipOver(); }
+        Console.WriteLine("Rolling dice to select the dealer...\n");
 
+        while (!dealerFound)
+        {
+            for (int i = 0; i < players.Length; i++)
+            {
+                if (rolls[i] == 0)
+                {
+                    dice.Roll();
+                    rolls[i] = dice.TopSide;
+                    Console.WriteLine($"Player {i + 1} rolled a {dice.TopSide}!");
+                }
+            }
 
-    // print the cards for player 1
-    Console.WriteLine("Player 1: ");
-    foreach (Card c in player1Cards) { Console.WriteLine($"{c.Rank} of {c.Suit}"); }
+            int maxRoll = -1;
+            for (int i = 0; i < rolls.Length; i++)
+                if (rolls[i] > maxRoll) maxRoll = rolls[i];
 
-    // print the cards for player 2
-    Console.WriteLine("Player 2: ");
-    foreach (Card c in player2Cards) { Console.WriteLine($"{c.Rank} of {c.Suit}"); }
+            int tieCount = 0;
+            for (int i = 0; i < rolls.Length; i++)
+                if (rolls[i] == maxRoll) tieCount++;
 
+            if (tieCount == 1)
+            {
+                for (int i = 0; i < rolls.Length; i++)
+                    if (rolls[i] == maxRoll) dealer = i;
 
-    // print the cards for player 3
-    Console.WriteLine("Player 3: ");
-    foreach (Card c in player3Cards) { Console.WriteLine($"{c.Rank} of {c.Suit}"); }
+                Console.WriteLine($"\nHooray! Player {dealer + 1} has been chosen as the dealer.\n");
+                dealerFound = true;
+            }
+            else
+            {
+                Console.WriteLine("\nOops, a tie occurred. Re-rolling only for those tied.\n");
+                for (int i = 0; i < rolls.Length; i++)
+                    if (rolls[i] == maxRoll) rolls[i] = 0;
+            }
+        }
 
+        // Create and shuffle deck
+        Deck deck = new Deck();
+        deck.Shuffle();
 
-    // print the cards for player 4
-    Console.WriteLine("Player 4: ");
-    foreach (Card c in player4Cards) { Console.WriteLine($"{c.Rank} of {c.Suit}"); }
+        // Deal all 52 cards starting from dealer
+        while (!deck.Empty)
+        {
+            Card card = deck.TakeTopCard();
+            players[dealer].Add(card);
+            Console.WriteLine($"Dealt {card.Rank} of {card.Suit} to Player {dealer + 1}");
+            dealer = (dealer + 1) % 4;
+        }
 
-    input = Console.ReadLine();
+        Console.WriteLine("\n--- Final Hands ---\n");
+
+        // Print each player's hand
+        for (int i = 0; i < players.Length; i++)
+        {
+            Console.WriteLine($"Player {i + 1}'s cards:");
+            foreach (Card card in players[i])
+            {
+                Console.WriteLine($"  {card.Rank} of {card.Suit}");
+            }
+            Console.WriteLine();
+        }
+    }
 }
